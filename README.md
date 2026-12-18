@@ -1,4 +1,4 @@
-# TaskFlow
+# TaskVero
 
 A clean, modern, and beginner-friendly **Task Management** web application built with plain **HTML, CSS, and JavaScript**. Tasks are automatically saved in the browser using `localStorage`, requiring no backend, database, login, or external libraries.
 
@@ -29,7 +29,7 @@ My First App/
 
 ## Getting Started
 
-Because **TaskFlow** uses zero build tools or external dependencies, you can run it immediately:
+Because **TaskVero** uses zero build tools or external dependencies, you can run it immediately:
 
 ### Option 1: Open Directly in a Browser
 1. Clone or download this repository.

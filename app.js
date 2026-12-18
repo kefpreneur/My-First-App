@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TaskFlow Application Logic
+   TaskVero Application Logic
    Beginner-friendly vanilla JavaScript with localStorage persistence.
    ========================================================================== */
 
@@ -7,6 +7,7 @@
   "use strict";
 
   const STORAGE_KEY = "task_manager_tasks_v1";
+  const SVG_NS = "http://www.w3.org/2000/svg";
 
   // Application state
   const state = {
@@ -18,6 +19,7 @@
   const totalTasksEl = document.getElementById("total-tasks-count");
   const pendingTasksEl = document.getElementById("pending-tasks-count");
   const completedTasksEl = document.getElementById("completed-tasks-count");
+  const progressBadgeEl = document.getElementById("progress-badge");
 
   const progressTextEl = document.getElementById("progress-text");
   const progressTrackEl = document.getElementById("progress-bar-track");
@@ -28,6 +30,11 @@
   const formErrorEl = document.getElementById("form-error");
 
   const filterButtons = document.querySelectorAll(".filter-btn");
+  const filterCountAllEl = document.querySelector('[data-count="all"]');
+  const filterCountPendingEl = document.querySelector('[data-count="pending"]');
+  const filterCountCompletedEl = document.querySelector('[data-count="completed"]');
+  const visibleCountLabelEl = document.getElementById("visible-count-label");
+
   const navLinks = document.querySelectorAll(".nav-link");
 
   const taskListEl = document.getElementById("task-list");
@@ -43,6 +50,32 @@
       return crypto.randomUUID();
     }
     return `task_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  /**
+   * Create a crisp inline SVG icon safely without innerHTML.
+   */
+  function createIcon(paths, size = 16, strokeWidth = 2.1) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", String(size));
+    svg.setAttribute("height", String(size));
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", String(strokeWidth));
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    for (const def of paths) {
+      const el = document.createElementNS(SVG_NS, def.tag);
+      for (const [attr, val] of Object.entries(def.attrs)) {
+        el.setAttribute(attr, String(val));
+      }
+      svg.appendChild(el);
+    }
+
+    return svg;
   }
 
   /**
@@ -133,7 +166,7 @@
   }
 
   /**
-   * Update dashboard counters and completion progress bar.
+   * Update dashboard counters, filter counts, and completion progress bar.
    */
   function renderDashboard() {
     const total = state.tasks.length;
@@ -144,6 +177,14 @@
     totalTasksEl.textContent = String(total);
     pendingTasksEl.textContent = String(pending);
     completedTasksEl.textContent = String(completed);
+
+    if (progressBadgeEl) {
+      progressBadgeEl.textContent = `${percentage}% Done`;
+    }
+
+    if (filterCountAllEl) filterCountAllEl.textContent = String(total);
+    if (filterCountPendingEl) filterCountPendingEl.textContent = String(pending);
+    if (filterCountCompletedEl) filterCountCompletedEl.textContent = String(completed);
 
     const taskWord = total === 1 ? "task" : "tasks";
     progressTextEl.textContent = `${completed} of ${total} ${taskWord} completed (${percentage}%)`;
@@ -188,32 +229,87 @@
     const content = document.createElement("div");
     content.className = "task-content";
 
-    const dot = document.createElement("span");
-    dot.className = "task-status-dot";
-    dot.setAttribute("aria-hidden", "true");
+    // Left visual status indicator
+    const indicator = document.createElement("span");
+    indicator.className = "task-indicator";
+    indicator.setAttribute("aria-hidden", "true");
+    if (task.completed) {
+      indicator.appendChild(
+        createIcon([{ tag: "polyline", attrs: { points: "20 6 9 17 4 12" } }], 14, 2.8)
+      );
+    }
+
+    // Text & status badge wrapper
+    const details = document.createElement("div");
+    details.className = "task-details";
 
     const title = document.createElement("p");
     title.className = "task-title";
     title.textContent = task.title;
 
-    content.append(dot, title);
+    const meta = document.createElement("div");
+    meta.className = "task-meta";
 
+    const statusBadge = document.createElement("span");
+    statusBadge.className = task.completed
+      ? "status-badge status-badge--completed"
+      : "status-badge status-badge--pending";
+    statusBadge.textContent = task.completed ? "Completed" : "Pending";
+
+    meta.appendChild(statusBadge);
+    details.append(title, meta);
+    content.append(indicator, details);
+
+    // Card action buttons
     const actions = document.createElement("div");
     actions.className = "task-actions";
 
     const toggleBtn = document.createElement("button");
     toggleBtn.type = "button";
-    toggleBtn.className = "btn-action btn-toggle";
+    toggleBtn.className = "btn btn-sm btn-toggle";
     toggleBtn.dataset.action = "toggle";
     toggleBtn.setAttribute("aria-pressed", String(task.completed));
-    toggleBtn.textContent = task.completed ? "Mark Incomplete" : "Mark Complete";
+
+    if (task.completed) {
+      toggleBtn.appendChild(
+        createIcon(
+          [
+            { tag: "path", attrs: { d: "M3 12a9 9 0 1 0 3-6.7L3 8" } },
+            { tag: "path", attrs: { d: "M3 3v5h5" } },
+          ],
+          15,
+          2.1
+        )
+      );
+    } else {
+      toggleBtn.appendChild(
+        createIcon([{ tag: "polyline", attrs: { points: "20 6 9 17 4 12" } }], 15, 2.3)
+      );
+    }
+
+    const toggleText = document.createElement("span");
+    toggleText.textContent = task.completed ? "Mark Incomplete" : "Mark Complete";
+    toggleBtn.appendChild(toggleText);
 
     const deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
-    deleteBtn.className = "btn-action btn-delete";
+    deleteBtn.className = "btn btn-sm btn-delete";
     deleteBtn.dataset.action = "delete";
     deleteBtn.setAttribute("aria-label", `Delete task: ${task.title}`);
-    deleteBtn.textContent = "Delete";
+    deleteBtn.appendChild(
+      createIcon(
+        [
+          { tag: "polyline", attrs: { points: "3 6 5 6 21 6" } },
+          { tag: "path", attrs: { d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" } },
+        ],
+        15,
+        2
+      )
+    );
+
+    const deleteText = document.createElement("span");
+    deleteText.textContent = "Delete";
+    deleteBtn.appendChild(deleteText);
 
     actions.append(toggleBtn, deleteBtn);
     li.append(content, actions);
@@ -235,6 +331,20 @@
 
     taskListEl.appendChild(fragment);
     renderEmptyState(filteredTasks.length);
+
+    if (visibleCountLabelEl) {
+      const filterNames = {
+        all: "all tasks",
+        pending: "pending tasks",
+        completed: "completed tasks",
+      };
+      const count = filteredTasks.length;
+      const word = count === 1 ? "task" : "tasks";
+      visibleCountLabelEl.textContent =
+        state.filter === "all"
+          ? `Showing ${count} ${word}`
+          : `Showing ${count} ${filterNames[state.filter]}`;
+    }
   }
 
   /**
