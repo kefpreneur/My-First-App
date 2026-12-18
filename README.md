@@ -4,7 +4,7 @@ A clean, modern, and beginner-friendly **Task Management** web application built
 
 ## Live Demo
 
-Try the live application hosted on Vercel: [https://my-first-app-ochre-six.vercel.app/](https://my-first-app-ochre-six.vercel.app/)
+Try the live application hosted on Vercel: [https://task-vero.vercel.app/](https://task-vero.vercel.app/)
 
 ## Features
 
