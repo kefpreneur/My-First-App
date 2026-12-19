@@ -1,4 +1,5 @@
 # TaskVero
+<img width="1024" height="1024" alt="TaskVero" src="https://github.com/user-attachments/assets/6ffc6176-fc31-42fd-ba25-1a05e27bb292" />
 
 A clean, modern, and beginner-friendly **Task Management** web application built with plain **HTML, CSS, and JavaScript**. Tasks are automatically saved in the browser using `localStorage`, requiring no backend, database, login, or external libraries.
 
